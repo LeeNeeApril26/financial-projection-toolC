@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Projection Tool - Monte Carlo Retirement Analysis</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>💰 Financial Projection Tool</h1>
+            <p class="subtitle">Monte Carlo Retirement Analysis with Dynamic 4% Withdrawals</p>
+        </header>
+
+        <!-- Input Section -->
+        <section class="input-section">
+            <h2>Portfolio Parameters</h2>
+            <form id="portfolioForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="initialAmount">
+                            Initial Portfolio Amount ($)
+                            <span class="tooltip" title="Your starting retirement portfolio value">ℹ️</span>
+                        </label>
+                        <input type="number" id="initialAmount" name="initialAmount" 
+                               value="1000000" min="1000" step="1000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usStockAllocation">
+                            US Stock Allocation (%)
+                            <span class="tooltip" title="Percentage invested in US stock market funds (S&P 500, Total US Market)">ℹ️</span>
+                        </label>
+                        <input type="number" id="usStockAllocation" name="usStockAllocation"
+                               value="45" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="intlStockAllocation">
+                            International Stock Allocation (%)
+                            <span class="tooltip" title="Percentage invested in international stock funds (EAFE, Emerging Markets)">ℹ️</span>
+                        </label>
+                        <input type="number" id="intlStockAllocation" name="intlStockAllocation"
+                               value="15" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bondAllocation">
+                            Bond Allocation (%)
+                            <span class="tooltip" title="Percentage invested in total bond market funds">ℹ️</span>
+                        </label>
+                        <input type="number" id="bondAllocation" name="bondAllocation" 
+                               value="30" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cashAllocation">
+                            Cash Allocation (%)
+                            <span class="tooltip" title="Percentage held in cash or money market">ℹ️</span>
+                        </label>
+                        <input type="number" id="cashAllocation" name="cashAllocation"
+                               value="10" min="0" max="100" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="withdrawalRate">
+                            Annual Withdrawal Rate (%)
+                            <span class="tooltip" title="Percentage of portfolio to withdraw each year">ℹ️</span>
+                        </label>
+                        <select id="withdrawalRate" name="withdrawalRate" required>
+                            <option value="0.01">1%</option>
+                            <option value="0.02">2%</option>
+                            <option value="0.03">3%</option>
+                            <option value="0.04" selected>4%</option>
+                            <option value="0.05">5%</option>
+                            <option value="0.06">6%</option>
+                            <option value="0.07">7%</option>
+                            <option value="0.08">8%</option>
+                            <option value="0.09">9%</option>
+                            <option value="0.10">10%</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="allocation-total">
+                    <strong>Total Allocation:</strong> <span id="totalAllocation">100</span>%
+                    <span id="allocationWarning" class="warning hidden">⚠️ Must equal 100%</span>
+                </div>
+
+                <button type="submit" class="btn-calculate" id="calculateBtn">
+                    🎲 Run Monte Carlo Simulation
+                </button>
+                
+                <button type="button" class="btn-historical" id="historicalBtn">
+                    📊 Run Historical Example (2005-2025)
+                </button>
+            </form>
+
+            <div class="info-box">
+                <h3>How It Works</h3>
+                <ul>
+                    <li><strong>1000 Simulations:</strong> Runs 1000 different market scenarios over 30 years</li>
+                    <li><strong>Dynamic 4% Withdrawals:</strong> Each year, withdraws 4% of current portfolio value</li>
+                    <li><strong>Success Rate:</strong> Percentage of simulations where portfolio never runs out</li>
+                    <li><strong>Market Adjustments:</strong> When market is down, withdrawals automatically decrease</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Running 1000 simulations... Please wait</p>
+        </div>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="results-section hidden">
+            <!-- Success Rate Display -->
+            <div class="success-rate-card">
+                <h2>Portfolio Success Rate</h2>
+                <div class="success-rate-display">
+                    <div class="success-percentage" id="successRate">--</div>
+                    <div class="success-label">Success Rate</div>
+                </div>
+                <div class="success-details">
+                    <p id="successDetails">-- out of 1000 simulations maintained positive balance for 30 years</p>
+                </div>
+                <div class="success-bar">
+                    <div class="success-bar-fill" id="successBarFill"></div>
+                </div>
+                <div class="success-interpretation" id="successInterpretation"></div>
+            </div>
+
+            <!-- Key Statistics -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">💵</div>
+                    <div class="stat-label">Year 1 Withdrawal</div>
+                    <div class="stat-value" id="year1Withdrawal">$--</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-label">Median Final Value</div>
+                    <div class="stat-value" id="medianFinal">$--</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-label">75th Percentile</div>
+                    <div class="stat-value" id="percentile75">$--</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📉</div>
+                    <div class="stat-label">25th Percentile</div>
+                    <div class="stat-value" id="percentile25">$--</div>
+                </div>
+            </div>
+
+            <!-- Percentile Details -->
+            <div class="percentile-details">
+                <h3>Percentile Outcomes</h3>
+                <div class="percentile-grid">
+                    <div class="percentile-item">
+                        <span class="percentile-label">10th Percentile:</span>
+                        <span class="percentile-value" id="percentile10">$--</span>
+                    </div>
+                    <div class="percentile-item">
+                        <span class="percentile-label">25th Percentile:</span>
+                        <span class="percentile-value" id="percentile25Detail">$--</span>
+                    </div>
+                    <div class="percentile-item">
+                        <span class="percentile-label">50th Percentile (Median):</span>
+                        <span class="percentile-value" id="percentile50">$--</span>
+                    </div>
+                    <div class="percentile-item">
+                        <span class="percentile-label">75th Percentile:</span>
+                        <span class="percentile-value" id="percentile75Detail">$--</span>
+                    </div>
+                    <div class="percentile-item">
+                        <span class="percentile-label">90th Percentile:</span>
+                        <span class="percentile-value" id="percentile90">$--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>Portfolio Value Projection (30 Years)</h3>
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Annual Withdrawal Amounts</h3>
+                    <canvas id="withdrawalChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Additional Info -->
+            <div class="info-box">
+                <h3>Understanding Your Results</h3>
+                <ul>
+                    <li><strong>Success Rate ≥95%:</strong> Very safe withdrawal strategy</li>
+                    <li><strong>Success Rate 90-94%:</strong> Generally safe, acceptable risk</li>
+                    <li><strong>Success Rate 80-89%:</strong> Moderate risk, consider reducing withdrawals</li>
+                    <li><strong>Success Rate 70-79%:</strong> High risk, should adjust strategy</li>
+                    <li><strong>Success Rate <70%:</strong> Very high risk, significant changes needed</li>
+                </ul>
+                <p><strong>Note:</strong> The 4% withdrawal is calculated from your current portfolio value each year, 
+                   so it automatically adjusts down when the market is down and up when the market is up.</p>
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer">
+        <p>Monte Carlo Financial Projection Tool | For educational purposes only | Not financial advice</p>
+    </footer>
+
+    <script src="trial.js"></script>
+    <script src="historical-data.js"></script>
+    <script src="monte-carlo.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
